@@ -293,12 +293,51 @@ class CurTime(Function):
 
 class Extract(Function):
     def __init__(self, date_part, field, alias=None):
-        date_part = getattr(date_part, "value", date_part)
-        super().__init__("EXTRACT", LiteralValue(date_part), alias=alias)
+        self.date_part = getattr(date_part, "value", date_part)
+        super().__init__("EXTRACT", LiteralValue(self.date_part), alias=alias)
         self.field = field
 
     def get_special_params_sql(self, **kwargs):
         return "FROM {field}".format(field=self.field.get_sql(**kwargs))
+
+    def get_function_sql(self, **kwargs):
+        # SQLite compatibility
+        from .enums import Dialects
+
+        if kwargs.get('dialect') == Dialects.SQLLITE:
+            return SQLiteExtract(self.date_part, self.field).get_function_sql(**kwargs)
+
+        return super().get_function_sql(**kwargs)
+
+
+class SQLiteExtract(Function):
+    # SQLite's strftime can't extract microsecond;
+    # so microsecond based format strings are not supported
+    format_str_mapper = {
+        "SECOND": "%S",
+        "MINUTE": "%M",
+        "HOUR": "%H",
+        "DAY": "%d",
+        "WEEK": "%u",
+        "MONTH": "%m",
+        "YEAR": "%G",
+        "MINUTE_SECOND": "%M%S",
+        "HOUR_SECOND": "%H%S",
+        "HOUR_MINUTE": "%H%M",
+        "DAY_SECOND": "%d%S",
+        "DAY_MINUTE": "%d%M",
+        "DAY_HOUR": "%d%H",
+        "YEAR_MONTH": "%G%m",
+    }
+
+    def __init__(self, date_part, field, alias=None):
+        date_part = getattr(date_part, "value", date_part).upper()
+        super().__init__("STRFTIME", alias=alias)
+        self.field = field
+        self.format_str = self.format_str_mapper[date_part]
+
+    def get_function_sql(self, **kwargs):
+        return 'STRFTIME("{fmt_str}", {field})'.format(fmt_str=self.format_str, field=self.field)
 
 
 # Null Functions
