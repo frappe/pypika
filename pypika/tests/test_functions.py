@@ -12,7 +12,7 @@ from pypika import Field as F
 from pypika import Query as Q
 from pypika import Table as T
 from pypika import functions as fn
-from pypika.enums import Dialects, SqlTypes
+from pypika.enums import Dialects, SqlTypes, SQLiteDatePartStr
 
 __author__ = "Timothy Heys"
 __email__ = "theys@kayak.com"
@@ -823,6 +823,60 @@ class DateFunctionsTests(unittest.TestCase):
         self.assertEqual(str(q1), "TO_DATE('2019-06-21','yyyy-mm-dd')")
         self.assertEqual(str(q2), "SELECT TO_DATE('2019-06-21','yyyy-mm-dd') FROM \"abc\"")
         self.assertEqual(str(q3), 'SELECT TO_DATE("foo",\'yyyy-mm-dd\') FROM "abc"')
+
+
+class SQLiteExtractFunctionsTests(unittest.TestCase):
+    dt = F("dt")
+    t = T("abc")
+    t2 = T("efg")
+
+    def _test_extract_datepart_sqlite(self, date_part, sqlite_date_part):
+        q = Q.from_(self.t).select(fn.Extract(date_part, self.t.foo))
+
+        value = SQLiteDatePartStr(sqlite_date_part).value
+        self.assertEqual('SELECT STRFTIME("%s", "foo") FROM "abc"' % value, q.get_sql(dialect=Dialects.SQLLITE))
+
+    def test_extract_sqlite_year(self):
+        self._test_extract_datepart_sqlite(DatePart.year, SQLiteDatePartStr.year)
+
+    def test_extract_sqlite_month(self):
+        self._test_extract_datepart_sqlite(DatePart.month, SQLiteDatePartStr.month)
+
+    def test_extract_sqlite_week(self):
+        self._test_extract_datepart_sqlite(DatePart.week, SQLiteDatePartStr.week)
+
+    def test_extract_sqlite_day(self):
+        self._test_extract_datepart_sqlite(DatePart.day, SQLiteDatePartStr.day)
+
+    def test_extract_sqlite_hour(self):
+        self._test_extract_datepart_sqlite(DatePart.hour, SQLiteDatePartStr.hour)
+
+    def test_extract_sqlite_minute(self):
+        self._test_extract_datepart_sqlite(DatePart.minute, SQLiteDatePartStr.minute)
+
+    def test_extract_sqlite_second(self):
+        self._test_extract_datepart_sqlite(DatePart.second, SQLiteDatePartStr.second)
+
+    def test_extract_sqlite_minute_second(self):
+        self._test_extract_datepart_sqlite("MINUTE_SECOND", SQLiteDatePartStr.minute_second)
+
+    def test_extract_sqlite_hour_second(self):
+        self._test_extract_datepart_sqlite("HOUR_SECOND", SQLiteDatePartStr.hour_second)
+
+    def test_extract_sqlite_hour_minute(self):
+        self._test_extract_datepart_sqlite("HOUR_MINUTE", SQLiteDatePartStr.hour_minute)
+
+    def test_extract_sqlite_day_second(self):
+        self._test_extract_datepart_sqlite("DAY_SECOND", SQLiteDatePartStr.day_second)
+
+    def test_extract_sqlite_day_minute(self):
+        self._test_extract_datepart_sqlite("DAY_MINUTE", SQLiteDatePartStr.day_minute)
+
+    def test_extract_sqlite_day_hour(self):
+        self._test_extract_datepart_sqlite("DAY_HOUR", SQLiteDatePartStr.day_hour)
+
+    def test_extract_sqlite_year_month(self):
+        self._test_extract_datepart_sqlite("YEAR_MONTH", SQLiteDatePartStr.year_month)
 
 
 class NullFunctionsTests(unittest.TestCase):

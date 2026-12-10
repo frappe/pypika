@@ -95,6 +95,23 @@ class DatePart(Enum):
     microsecond = "MICROSECOND"
 
 
+class SQLiteDatePartStr(Enum):
+    year = "%G"
+    month = "%m"
+    week = "%u"
+    day = "%d"
+    hour = "%H"
+    minute = "%M"
+    second = "%S"
+    minute_second = "%M%S"
+    hour_second = "%H%S"
+    hour_minute = "%H%M"
+    day_second = "%d%S"
+    day_minute = "%d%M"
+    day_hour = "%d%H"
+    year_month = "%G%m"
+
+
 class SqlType:
     def __init__(self, name: str) -> None:
         self.name = name
